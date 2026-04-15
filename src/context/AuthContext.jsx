@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { supabase } from '../lib/supabase'
+import { onAuthStateChanged } from 'firebase/auth'
+import { doc, getDoc } from 'firebase/firestore'
+import { auth, db } from '../lib/firebase'
 
 const AuthContext = createContext(null)
 
@@ -8,38 +10,28 @@ export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
 
-  async function fetchProfile(userId) {
-    const { data } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', userId)
-      .single()
-    setProfile(data)
+  async function fetchProfile(uid) {
+    const snap = await getDoc(doc(db, 'profiles', uid))
+    setProfile(snap.exists() ? snap.data() : null)
   }
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null)
-      if (session?.user) fetchProfile(session.user.id)
+    const unsub = onAuthStateChanged(auth, (u) => {
+      setUser(u)
+      if (u) fetchProfile(u.uid)
+      else setProfile(null)
       setLoading(false)
     })
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null)
-      if (session?.user) fetchProfile(session.user.id)
-      else setProfile(null)
-    })
-
-    return () => subscription.unsubscribe()
+    return unsub
   }, [])
 
   async function refreshProfile() {
-    if (user) await fetchProfile(user.id)
+    if (user) await fetchProfile(user.uid)
   }
 
   return (
     <AuthContext.Provider value={{ user, profile, loading, refreshProfile }}>
-      {children}
+      {!loading && children}
     </AuthContext.Provider>
   )
 }

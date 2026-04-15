@@ -1,14 +1,18 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+} from 'firebase/auth'
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore'
+import { auth, db } from '../lib/firebase'
 
 export default function Auth() {
-  const [mode, setMode] = useState('login') // 'login' | 'signup'
+  const [mode, setMode] = useState('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const [done, setDone] = useState(false)
   const navigate = useNavigate()
 
   async function handleSubmit(e) {
@@ -16,50 +20,34 @@ export default function Auth() {
     setError('')
     setLoading(true)
 
-    if (mode === 'signup') {
-      const { data, error: signUpError } = await supabase.auth.signUp({ email, password })
-      if (signUpError) { setError(signUpError.message); setLoading(false); return }
-
-      // 프로필 생성 (패스 3개)
-      if (data.user) {
-        await supabase.from('profiles').upsert({
-          id: data.user.id,
+    try {
+      if (mode === 'signup') {
+        const { user } = await createUserWithEmailAndPassword(auth, email, password)
+        await setDoc(doc(db, 'profiles', user.uid), {
+          email: user.email,
           pass_count: 3,
+          createdAt: serverTimestamp(),
         })
+        navigate('/')
+      } else {
+        await signInWithEmailAndPassword(auth, email, password)
+        navigate('/')
       }
-      setDone(true)
-    } else {
-      const { error: loginError } = await supabase.auth.signInWithPassword({ email, password })
-      if (loginError) { setError('이메일 또는 비밀번호가 올바르지 않습니다.'); setLoading(false); return }
-      navigate('/')
+    } catch (err) {
+      const msg = {
+        'auth/email-already-in-use': '이미 사용 중인 이메일이에요.',
+        'auth/invalid-credential': '이메일 또는 비밀번호가 올바르지 않아요.',
+        'auth/weak-password': '비밀번호는 6자 이상이어야 해요.',
+      }
+      setError(msg[err.code] ?? '오류가 발생했어요. 다시 시도해주세요.')
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
-  }
-
-  if (done) {
-    return (
-      <div className="app-shell">
-        <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
-          <div className="text-5xl mb-4">📬</div>
-          <h2 className="text-xl font-bold text-gray-900 mb-2">확인 메일을 보냈어요</h2>
-          <p className="text-sm text-muted mb-6">
-            {email}로 전송된 링크를 클릭하면<br />패스 3개와 함께 시작됩니다.
-          </p>
-          <button
-            onClick={() => { setMode('login'); setDone(false) }}
-            className="text-sm text-navy font-semibold"
-          >
-            로그인하러 가기
-          </button>
-        </div>
-      </div>
-    )
   }
 
   return (
     <div className="app-shell">
       <div className="flex-1 flex flex-col justify-center px-6 py-12">
-        {/* Logo */}
         <div className="mb-10 text-center">
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-navy mb-3">
             <span className="text-2xl">🎫</span>
@@ -68,7 +56,6 @@ export default function Auth() {
           <p className="text-sm text-muted mt-1">기차 티켓을 바통 터치!</p>
         </div>
 
-        {/* Tab */}
         <div className="flex bg-gray-100 rounded-xl p-1 mb-6">
           {['login', 'signup'].map((m) => (
             <button
@@ -101,11 +88,7 @@ export default function Auth() {
             minLength={6}
             className="w-full px-4 py-3.5 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:border-navy focus:ring-2 focus:ring-navy/10 transition-all"
           />
-
-          {error && (
-            <p className="text-sm text-rail-red text-center">{error}</p>
-          )}
-
+          {error && <p className="text-sm text-rail-red text-center">{error}</p>}
           <button
             type="submit"
             disabled={loading}
