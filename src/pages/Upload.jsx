@@ -16,8 +16,9 @@ const TRAIN_TYPES = ['KTX', 'SRT', 'KTX-산천', 'ITX-새마을', '기타']
 export default function Upload() {
   const { user } = useAuth()
   const navigate = useNavigate()
+  const today = new Date().toISOString().split('T')[0]
   const [form, setForm] = useState({
-    from_station: '', to_station: '', date: '', time: '',
+    from_station: '', to_station: '', date: today, time: '', arrival_time: '',
     train_type: 'KTX', train_no: '', car_no: '', seat_no: '',
     contact_type: 'kakao', contact_value: '',
   })
@@ -88,8 +89,8 @@ export default function Upload() {
 
   return (
     <div className="px-4 pt-5 pb-8">
-      <h2 className="text-lg font-bold text-gray-900 mb-1">티켓 양도 등록</h2>
-      <p className="text-xs text-muted mb-5">수령자가 생기면 패스 1개가 적립돼요.</p>
+      <h2 className="text-xl font-extrabold text-gray-900 mb-1">티켓 양도 등록</h2>
+      <p className="text-sm text-muted mb-5">수령자가 생기면 패스 1개가 적립돼요 🎫</p>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <Section title="구간">
@@ -105,7 +106,19 @@ export default function Upload() {
         <Section title="날짜 및 시간">
           <div className="flex gap-2">
             <input type="date" value={form.date} onChange={(e) => set('date', e.target.value)} required min={new Date().toISOString().split('T')[0]} className={inputClass} />
-            <input type="time" value={form.time} onChange={(e) => set('time', e.target.value)} required className={`${inputClass} w-28 flex-shrink-0`} />
+          </div>
+          <div className="flex gap-2 items-center">
+            <div className="flex-1">
+              <p className="text-[10px] text-muted mb-1 pl-1">출발 시간</p>
+              <input type="time" value={form.time} onChange={(e) => set('time', e.target.value)} required className={inputClass} />
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="flex-shrink-0 mt-5">
+              <path d="M5 12h14M13 6l6 6-6 6" stroke="#8B95A8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <div className="flex-1">
+              <p className="text-[10px] text-muted mb-1 pl-1">도착 시간</p>
+              <input type="time" value={form.arrival_time} onChange={(e) => set('arrival_time', e.target.value)} className={inputClass} />
+            </div>
           </div>
           {feeInfo && <FeeAlert feeInfo={feeInfo} />}
         </Section>
@@ -144,7 +157,7 @@ export default function Upload() {
         </Section>
 
         <button type="submit" disabled={loading || !form.from_station || !form.to_station}
-          className="w-full py-3.5 rounded-xl bg-navy text-white font-semibold text-sm active:scale-95 transition-all disabled:opacity-50 mt-2">
+          className="w-full py-4 rounded-2xl bg-navy text-white font-bold text-sm active:scale-95 transition-all disabled:opacity-50 mt-2">
           {loading ? '등록 중...' : '양도 등록하기'}
         </button>
       </form>
@@ -152,12 +165,12 @@ export default function Upload() {
   )
 }
 
-const inputClass = 'flex-1 px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-navy focus:ring-2 focus:ring-navy/10 transition-all bg-white w-full'
+const inputClass = 'flex-1 px-3.5 py-3 rounded-2xl border border-gray-200 text-sm focus:outline-none focus:border-navy focus:ring-2 focus:ring-navy/10 transition-all bg-gray-50 w-full'
 
 function Section({ title, children }) {
   return (
-    <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
-      <p className="text-xs font-semibold text-muted mb-3">{title}</p>
+    <div className="bg-white rounded-3xl p-4" style={{ boxShadow: '0 2px 12px rgba(0,0,0,0.06)' }}>
+      <p className="text-[11px] font-bold text-muted uppercase tracking-wide mb-3">{title}</p>
       <div className="flex flex-col gap-2">{children}</div>
     </div>
   )

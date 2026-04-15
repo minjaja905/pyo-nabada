@@ -6,17 +6,18 @@ const tabs = [
     to: '/',
     label: '홈',
     icon: (active) => (
-      <svg width="22" height="22" fill="none" viewBox="0 0 24 24">
+      <svg width="20" height="20" fill="none" viewBox="0 0 24 24">
         <path
           d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H5a1 1 0 01-1-1V9.5z"
-          stroke={active ? '#0B2A6B' : '#8B95A8'}
+          stroke={active ? '#fff' : '#8B95A8'}
           strokeWidth="2"
           strokeLinejoin="round"
-          fill={active ? '#EEF2FF' : 'none'}
+          fill={active ? '#fff' : 'none'}
+          fillOpacity={active ? 0.2 : 0}
         />
         <path
           d="M9 21V12h6v9"
-          stroke={active ? '#0B2A6B' : '#8B95A8'}
+          stroke={active ? '#fff' : '#8B95A8'}
           strokeWidth="2"
           strokeLinecap="round"
         />
@@ -27,18 +28,15 @@ const tabs = [
     to: '/upload',
     label: '등록',
     icon: (active) => (
-      <svg width="22" height="22" fill="none" viewBox="0 0 24 24">
-        <circle
-          cx="12"
-          cy="12"
-          r="9"
-          stroke={active ? '#0B2A6B' : '#8B95A8'}
+      <svg width="20" height="20" fill="none" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9"
+          stroke={active ? '#fff' : '#8B95A8'}
           strokeWidth="2"
-          fill={active ? '#EEF2FF' : 'none'}
+          fill={active ? '#fff' : 'none'}
+          fillOpacity={active ? 0.2 : 0}
         />
-        <path
-          d="M12 8v8M8 12h8"
-          stroke={active ? '#0B2A6B' : '#8B95A8'}
+        <path d="M12 8v8M8 12h8"
+          stroke={active ? '#fff' : '#8B95A8'}
           strokeWidth="2"
           strokeLinecap="round"
         />
@@ -49,18 +47,15 @@ const tabs = [
     to: '/mypage',
     label: '마이',
     icon: (active) => (
-      <svg width="22" height="22" fill="none" viewBox="0 0 24 24">
-        <circle
-          cx="12"
-          cy="8"
-          r="4"
-          stroke={active ? '#0B2A6B' : '#8B95A8'}
+      <svg width="20" height="20" fill="none" viewBox="0 0 24 24">
+        <circle cx="12" cy="8" r="4"
+          stroke={active ? '#fff' : '#8B95A8'}
           strokeWidth="2"
-          fill={active ? '#EEF2FF' : 'none'}
+          fill={active ? '#fff' : 'none'}
+          fillOpacity={active ? 0.2 : 0}
         />
-        <path
-          d="M4 20c0-3.314 3.582-6 8-6s8 2.686 8 6"
-          stroke={active ? '#0B2A6B' : '#8B95A8'}
+        <path d="M4 20c0-3.314 3.582-6 8-6s8 2.686 8 6"
+          stroke={active ? '#fff' : '#8B95A8'}
           strokeWidth="2"
           strokeLinecap="round"
         />
@@ -76,42 +71,64 @@ export default function Layout({ children }) {
   return (
     <div className="app-shell">
       {/* Header */}
-      <header className="bg-navy sticky top-0 z-10 flex items-center justify-between px-5 py-4">
-        <span className="text-white font-bold text-lg tracking-tight">표나바다</span>
-        {profile !== null && (
-          <div className="flex items-center gap-1.5 bg-white/10 rounded-full px-3 py-1.5">
-            <span className="text-xs text-white/70">패스</span>
-            <span className="text-sm font-bold text-white">{profile?.pass_count ?? 0}</span>
+      <header className="sticky top-0 z-10 px-5 pt-5 pb-4" style={{ background: 'linear-gradient(135deg, #0B2A6B 0%, #1A3D8A 70%, #4C2F48 100%)' }}>
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="flex items-baseline gap-2">
+              <span
+                className="text-white text-[22px] tracking-tight leading-none"
+                style={{ fontWeight: 800, fontFamily: 'Pretendard, sans-serif' }}
+              >
+                표나바다
+              </span>
+              <span className="text-white/40 text-[10px] font-medium">기차 티켓, 바통 터치!</span>
+            </div>
+            <span className="text-white/25 text-[9px]">by. MJ </span>
           </div>
-        )}
+
+          {profile !== null && (
+            <div className="flex items-center gap-1.5 bg-white/15 rounded-2xl px-3.5 py-2">
+              <span className="text-[10px] text-white/60 font-medium">패스</span>
+              <span className="text-base font-extrabold text-white leading-none">{profile?.pass_count ?? 0}</span>
+            </div>
+          )}
+        </div>
       </header>
 
       {/* Content */}
-      <main className="flex-1 overflow-y-auto pb-24">
+      <main className="flex-1 pb-28">
         {children}
       </main>
 
       {/* Bottom Navigation */}
-      <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white border-t border-gray-100 flex z-10">
-        {tabs.map((tab) => {
-          const active = location.pathname === tab.to
-          return (
-            <Link
-              key={tab.to}
-              to={tab.to}
-              className="flex-1 flex flex-col items-center justify-center gap-1 py-3"
-            >
-              {tab.icon(active)}
-              <span
-                className={`text-[11px] font-medium ${
-                  active ? 'text-navy' : 'text-muted'
-                }`}
+      <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-10">
+        <div className="mx-4 mb-4 bg-white rounded-3xl shadow-lg flex overflow-hidden">
+          {tabs.map((tab) => {
+            const active = location.pathname === tab.to
+            return (
+              <Link
+                key={tab.to}
+                to={tab.to}
+                className="flex-1 flex flex-col items-center justify-center gap-1.5 py-3.5 relative"
               >
-                {tab.label}
-              </span>
-            </Link>
-          )
-        })}
+                {active && (
+                  <div
+                    className="absolute inset-2 rounded-2xl"
+                    style={{ background: '#0B2A6B' }}
+                  />
+                )}
+                <span className="relative z-10">{tab.icon(active)}</span>
+                <span
+                  className={`relative z-10 text-[10px] font-semibold ${
+                    active ? 'text-white' : 'text-muted'
+                  }`}
+                >
+                  {tab.label}
+                </span>
+              </Link>
+            )
+          })}
+        </div>
       </nav>
     </div>
   )

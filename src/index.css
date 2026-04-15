@@ -10,7 +10,7 @@
   }
   body {
     margin: 0;
-    background: #F7F8FC;
+    background: #ECEEF5;
     font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
@@ -29,7 +29,7 @@
     min-height: 100svh;
     display: flex;
     flex-direction: column;
-    background: #F7F8FC;
+    background: #ECEEF5;
     position: relative;
   }
 }

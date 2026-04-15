@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { collection, query, where, orderBy, getDocs, doc, updateDoc } from 'firebase/firestore'
+import { collection, query, where, getDocs, doc, updateDoc } from 'firebase/firestore'
 import { signOut } from 'firebase/auth'
 import { auth, db } from '../lib/firebase'
 import { useAuth } from '../context/AuthContext'
@@ -17,13 +17,22 @@ export default function MyPage() {
 
   async function fetchHistory() {
     setLoading(true)
-    const [givenSnap, takenSnap] = await Promise.all([
-      getDocs(query(collection(db, 'tickets'), where('user_id', '==', user.uid), orderBy('createdAt', 'desc'))),
-      getDocs(query(collection(db, 'transactions'), where('taker_id', '==', user.uid), orderBy('createdAt', 'desc'))),
-    ])
-    setMyTickets(givenSnap.docs.map((d) => ({ id: d.id, ...d.data() })))
-    setClaimed(takenSnap.docs.map((d) => ({ id: d.id, ...d.data() })))
-    setLoading(false)
+    try {
+      const [givenSnap, takenSnap] = await Promise.all([
+        getDocs(query(collection(db, 'tickets'), where('user_id', '==', user.uid))),
+        getDocs(query(collection(db, 'transactions'), where('taker_id', '==', user.uid))),
+      ])
+      const given = givenSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
+      const taken = takenSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
+      given.sort((a, b) => (b.createdAt?.seconds ?? 0) - (a.createdAt?.seconds ?? 0))
+      taken.sort((a, b) => (b.createdAt?.seconds ?? 0) - (a.createdAt?.seconds ?? 0))
+      setMyTickets(given)
+      setClaimed(taken)
+    } catch (e) {
+      console.error('히스토리 로드 오류:', e)
+    } finally {
+      setLoading(false)
+    }
   }
 
   async function handleDelete(ticketId) {
@@ -54,24 +63,29 @@ export default function MyPage() {
 
   return (
     <div className="px-4 pt-5">
-      <div className="bg-gradient-to-br from-navy to-navy-light rounded-2xl p-5 mb-5 text-white relative overflow-hidden">
-        <div className="absolute right-4 top-4 opacity-10 text-[80px] leading-none">🎫</div>
-        <p className="text-xs text-white/60 mb-1">{user.email}</p>
-        <div className="flex items-end gap-2">
-          <span className="text-4xl font-bold">{profile?.pass_count ?? 0}</span>
-          <span className="text-white/70 text-sm mb-1">패스 보유 중</span>
+      {/* Pass card */}
+      <div
+        className="rounded-3xl p-5 mb-5 text-white relative overflow-hidden"
+        style={{ background: 'linear-gradient(135deg, #0B2A6B 0%, #1A3D8A 60%, #144999 100%)' }}
+      >
+        <div className="absolute -right-3 -top-3 text-[90px] opacity-10 leading-none select-none">🚄</div>
+        <p className="text-[11px] text-white/50 mb-3 truncate">{user.email}</p>
+        <div className="flex items-end gap-2 mb-1">
+          <span className="text-5xl font-extrabold leading-none">{profile?.pass_count ?? 0}</span>
+          <span className="text-white/60 text-sm mb-1 font-medium">패스 보유 중</span>
         </div>
-        <p className="text-xs text-white/50 mt-2">티켓을 양도하면 패스가 쌓여요</p>
+        <p className="text-xs text-white/40 mt-3">티켓을 양도하면 패스가 쌓여요 ✨</p>
       </div>
 
-      <div className="flex bg-gray-100 rounded-xl p-1 mb-4">
+      {/* Tabs */}
+      <div className="flex bg-white rounded-2xl p-1 mb-4" style={{ boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
         <TabBtn active={tab === 'give'} onClick={() => setTab('give')} label={`내가 올린 ${myTickets.length}`} />
         <TabBtn active={tab === 'take'} onClick={() => setTab('take')} label={`내가 받은 ${claimed.length}`} />
       </div>
 
       {loading ? (
         <div className="flex flex-col gap-3">
-          {[1, 2].map((i) => <div key={i} className="h-24 bg-white rounded-2xl animate-pulse" />)}
+          {[1, 2].map((i) => <div key={i} className="h-24 bg-white rounded-3xl animate-pulse opacity-60" />)}
         </div>
       ) : tab === 'give' ? (
         myTickets.length === 0
@@ -79,7 +93,7 @@ export default function MyPage() {
           : (
             <div className="flex flex-col gap-3">
               {myTickets.map((t) => (
-                <div key={t.id} className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+                <div key={t.id} className="bg-white rounded-3xl p-4" style={{ boxShadow: '0 2px 10px rgba(0,0,0,0.06)' }}>
                   <div className="flex justify-between items-start mb-2">
                     <div>
                       <p className="font-bold text-gray-900 text-sm">{t.from_station} → {t.to_station}</p>
@@ -122,7 +136,7 @@ export default function MyPage() {
           )
       )}
 
-      <button onClick={handleLogout} className="w-full mt-8 py-3 rounded-xl border border-gray-200 text-sm text-muted font-medium">
+      <button onClick={handleLogout} className="w-full mt-8 py-3.5 rounded-2xl border border-gray-200 text-sm text-muted font-semibold bg-white">
         로그아웃
       </button>
     </div>
@@ -131,7 +145,11 @@ export default function MyPage() {
 
 function TabBtn({ active, onClick, label }) {
   return (
-    <button onClick={onClick} className={`flex-1 py-2 rounded-lg text-xs font-semibold transition-all ${active ? 'bg-white text-navy shadow-sm' : 'text-muted'}`}>
+    <button
+      onClick={onClick}
+      className="flex-1 py-2.5 rounded-xl text-xs font-bold transition-all"
+      style={active ? { background: '#0B2A6B', color: '#fff' } : { color: '#8B95A8' }}
+    >
       {label}
     </button>
   )
@@ -139,10 +157,10 @@ function TabBtn({ active, onClick, label }) {
 
 function Empty({ label, sub }) {
   return (
-    <div className="flex flex-col items-center py-12 text-center">
-      <span className="text-3xl mb-2">🎫</span>
-      <p className="text-sm font-semibold text-gray-700 mb-1">{label}</p>
-      <p className="text-xs text-muted">{sub}</p>
+    <div className="flex flex-col items-center py-16 text-center">
+      <span className="text-5xl mb-3">🚄</span>
+      <p className="text-base font-extrabold text-gray-800 mb-1">{label}</p>
+      <p className="text-sm text-muted">{sub}</p>
     </div>
   )
 }
