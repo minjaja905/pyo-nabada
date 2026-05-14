@@ -1,0 +1,32 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 티켓 — 로그인한 누구나 조회, 본인만 등록/수정/삭제
+    match /tickets/{ticketId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+                    && request.resource.data.user_id == request.auth.uid;
+      allow update: if request.auth != null
+                    && (resource.data.user_id == request.auth.uid
+                        || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']));
+      allow delete: if request.auth != null
+                    && resource.data.user_id == request.auth.uid;
+    }
+
+    // 거래 내역 — 로그인 필수, 본인 관련 거래만 조회
+    match /transactions/{txId} {
+      allow create: if request.auth != null;
+      allow read: if request.auth != null
+                  && (resource.data.giver_id == request.auth.uid
+                      || resource.data.taker_id == request.auth.uid);
+      allow update, delete: if false;
+    }
+
+    // 프로필 — 본인만 읽기/쓰기
+    match /profiles/{userId} {
+      allow read, write: if request.auth != null
+                         && request.auth.uid == userId;
+    }
+  }
+}
